@@ -55,7 +55,6 @@ app.prepare().then(() => {
     }
   });
 
-  // 将 io 实例设置为全局变量
   global.io = io;
 
   io.on("connection", (socket) => {

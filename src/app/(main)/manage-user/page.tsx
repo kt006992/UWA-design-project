@@ -28,9 +28,11 @@ const getUsers = async (query?: string) => {
 export default async function AdminDashboard(params: {
   searchParams: { search?: string };
 }) {
-  if (!checkRole("admin")) {
-    redirect("/");
+  const isAdmin = await checkRole("admin");
+  if (!isAdmin) {
+     redirect("/");
   }
+
 
   const query = params.searchParams.search;
   const users = await getUsers(query);
