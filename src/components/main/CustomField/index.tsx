@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { format, startOfDay } from "date-fns";
 import { CalendarIcon, Check, ChevronDown } from "lucide-react";
-import { Control } from "react-hook-form";
+import { Control, FieldPath, FieldValues } from "react-hook-form";
 
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
@@ -26,9 +26,9 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-interface CustomFieldProps {
-  control: Control<any>;
-  name: string;
+interface CustomFieldProps<T extends FieldValues> {
+  control: Control<T>;
+  name: FieldPath<T>;
   label: string;
   placeholder: string;
   options?: { value: string; label: string }[];
@@ -36,14 +36,14 @@ interface CustomFieldProps {
 }
 
 // Combined FormField component
-export default function CustomField({
+export default function CustomField<T extends FieldValues>({
   control,
   name,
   label,
   placeholder,
   options,
   isDatePicker = false
-}: CustomFieldProps) {
+}: CustomFieldProps<T>) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
 

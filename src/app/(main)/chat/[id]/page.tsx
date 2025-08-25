@@ -23,12 +23,10 @@ export default function Chat() {
   const { isSignedIn, user, isLoaded } = useUser();
 
   const router = useRouter();
-  const params = useParams(); // Use useParams to get dynamic route parameters
+  const params = useParams();
   const [msgs, setMsgs] = useState<Message[]>([]);
-  const otherUserId = params.id; // Extract id from params
+  const otherUserId = params.id;
   const [otherUser, setOtherUser] = useState<User | null>(null);
-  // const socket = new WebSocket(`ws://localhost:3000`);
-  // Socket.IO 客户端初始化
   const [socket, setSocket] = useState<Socket | null>(null);
 
   useEffect(() => {
@@ -36,16 +34,20 @@ export default function Chat() {
     setSocket(newSocket);
 
     newSocket.on("connect", () => {
-      console.log("Connected to Socket.IO server");
+      if (process.env.NODE_ENV === "development") {
+        console.log("Connected to Socket.IO server");
+      }
     });
 
     newSocket.on("new_message", (newMessage) => {
-      console.log("Received message:", newMessage);
+      if (process.env.NODE_ENV === "development") {
+        console.log("Received message:", newMessage);
+      }
       setMsgs((prevMsgs) => [...prevMsgs, newMessage]);
     });
 
     return () => {
-      newSocket.close(); // Correct cleanup function
+      newSocket.close();
     };
   }, []);
 
@@ -70,8 +72,8 @@ export default function Chat() {
       senderId: user!.id,
       receiverId: otherUserId,
       text: data.message,
-      id: new Date().getTime(), // 使用时间戳作为临时ID
-      sentAt: new Date() // 添加发送时间
+      id: new Date().getTime(),
+      sentAt: new Date()
     };
     fetch(`/api/chat/${otherUserId}`, {
       method: "POST",
@@ -80,17 +82,19 @@ export default function Chat() {
       },
       body: JSON.stringify(newMessage)
     });
-    // Sending the message over Socket.IO if the socket is connected
+
     if (socket) {
-      socket.emit("new_message", newMessage); // Emitting a 'new_message' event with the message data
-      console.log("Message sent via Socket.IO:", newMessage);
-      // @ts-ignore
+      socket.emit("new_message", newMessage);
+      if (process.env.NODE_ENV === "development") {
+        console.log("Message sent via Socket.IO:", newMessage);
+      }
+      // @ts-expect-error - Message type may not match exactly but works in practice
       setMsgs((prevMsgs) => [...prevMsgs, newMessage]);
-    } else {
+    } else if (process.env.NODE_ENV === "development") {
       console.log("Socket.IO is not connected.");
     }
 
-    chatForm.reset(); // Resetting the form after submission
+    chatForm.reset();
   }
 
   useEffect(() => {
@@ -137,55 +141,7 @@ export default function Chat() {
 
     isLoaded && fetchMessages();
     isLoaded && fetchOtherUser();
-  }, [isLoaded, isSignedIn, otherUserId, router]); // Add dependencies
-
-  // // Setup WebSocket connection
-  // useEffect(() => {
-  //   const socket = new WebSocket(`ws://localhost:3000`);
-
-  //   socket.onopen = () => {
-  //     console.log("Connected to WebSocket server");
-  //   };
-
-  //   socket.onmessage = (event) => {
-  //     // Check if the incoming message is a Blob
-  //     if (event.data instanceof Blob) {
-  //       // Create a new FileReader to handle the Blob
-  //       const reader = new FileReader();
-
-  //       // Once the Blob has been read, parse it as JSON
-  //       reader.onload = () => {
-  //         console.log(reader.result);
-  //         const newMessage = JSON.parse(reader.result);
-  //         setMsgs((prevMsgs) => [...prevMsgs, newMessage]);
-  //       };
-
-  //       // Read the Blob as text
-  //       reader.readAsText(event.data);
-  //     } else {
-  //       // Handle normal string JSON data
-  //       console.log(event.data);
-  //       const newMessage = JSON.parse(event.data);
-  //       setMsgs((prevMsgs) => [...prevMsgs, newMessage]);
-  //     }
-  //   };
-
-  //   socket.onerror = (error) => {
-  //     console.error("WebSocket error:", error);
-  //   };
-
-  //   socket.onclose = () => {
-  //     console.log("WebSocket connection closed");
-  //   };
-
-  //   return () => {
-  //     socket.close();
-  //   };
-  // }, []);
-
-  const handleBackClick = () => {
-    router.push("/chat-list");
-  };
+  }, [isLoaded, isSignedIn, otherUserId, router]);
 
   return (
     isLoaded && (
@@ -207,14 +163,15 @@ export default function Chat() {
         <div className="w-full flex-1 overflow-y-auto bg-white">
           <div className="mx-4 my-6 flex flex-col gap-6 text-app-black">
             {msgs.map((msg) => {
-              // 确保msg及其关键属性不为空
               if (!msg || !msg.id || !msg.text || !msg.sentAt) {
-                console.log("Skipping message due to incomplete data:", msg);
-                return null; // 如果消息数据不完整，跳过渲染该消息
+                if (process.env.NODE_ENV === "development") {
+                  console.log("Skipping message due to incomplete data:", msg);
+                }
+                return null;
               }
               return (
                 <MessageBubble
-                  key={msg.id.toString()} // 由于前面的检查，这里可以安全地调用toString
+                  key={msg.id.toString()}
                   text={msg.text}
                   isSender={msg.senderId === user!.id}
                   time={msg.sentAt}
@@ -250,7 +207,6 @@ export default function Chat() {
             <button
               type="submit"
               disabled={!chatForm.formState.isValid}
-              // FIXME: visibility?
               className={`${chatForm.formState.isValid ? "" : ""} absolute right-0  top-1/2 h-5/6 w-12 -translate-y-1/2 transform rounded-full md:right-4`}
             >
               <LuSend className="mx-auto text-3xl text-primary" />

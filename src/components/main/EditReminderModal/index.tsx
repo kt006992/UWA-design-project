@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { useUser } from "@clerk/clerk-react";
+import { useUser } from "@clerk/nextjs"; // Changed from @clerk/clerk-react to @clerk/nextjs
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ReminderType, RepeatType, Role, User } from "@prisma/client";
 import { useForm, useWatch } from "react-hook-form";
@@ -62,7 +62,7 @@ interface Props {
   action: "create" | "update";
 }
 
-export default function EditProfileModal({
+export default function EditReminderModal({
   isOpen,
   onClose,
   reminder,
@@ -134,7 +134,9 @@ export default function EditProfileModal({
 
         setPatients(patientOptions);
       } catch (error) {
-        console.error("Failed to fetch patients:", error);
+        if (process.env.NODE_ENV === "development") {
+          console.error("Failed to fetch patients:", error);
+        }
       }
     }
 
@@ -231,7 +233,6 @@ export default function EditProfileModal({
           title: "Success",
           description: "Reminder deleted successfully"
         });
-        // onDeleteReminder(reminder?.reminderId); // Call the prop function to update state in parent component
         onClose(); // Close the modal after deletion
       } else {
         toast({

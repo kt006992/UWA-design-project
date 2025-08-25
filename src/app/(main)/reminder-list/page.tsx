@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect,useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useUser } from "@clerk/nextjs";
 import { LuPlusCircle } from "react-icons/lu";
@@ -21,26 +21,31 @@ export default function ReminderList() {
 
   const router = useRouter();
 
-  if (isLoaded && !isSignedIn) {
-    router.push("/sign-in");
-    return;
-  }
-
+  // Move useEffect before any conditional returns
   useEffect(() => {
+    if (isLoaded && !isSignedIn) {
+      router.push("/sign-in");
+      return;
+    }
+
+    if (!isLoaded) {
+      return;
+    }
+
     async function fetchReminders() {
       try {
         const response = await fetch("/api/reminder/");
         if (!response.ok) {
           throw new Error("Network response was not ok");
         }
-        const data: ReminderItem[] = await response.json(); // Type assertion
+        const data: ReminderItem[] = await response.json();
         setReminders(data);
       } catch (error) {
         throw new Error("Failed to fetch reminders");
       }
     }
 
-    isLoaded && fetchReminders();
+    fetchReminders();
   }, [isLoaded, isSignedIn, router, isOpen]);
 
   const handleCardClick = (reminder: ReminderItem) => {
@@ -48,6 +53,15 @@ export default function ReminderList() {
     setIsOpen(true);
     setAction("update");
   };
+
+  // Handle loading and authentication states after all hooks
+  if (!isLoaded) {
+    return <div>Loading...</div>; // Optional loading state
+  }
+
+  if (!isSignedIn) {
+    return null; // The useEffect will handle the redirect
+  }
 
   return (
     <div className="flex h-full flex-col">

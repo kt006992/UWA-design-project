@@ -7,7 +7,6 @@ import { HttpStatusCode } from "axios";
 // import { Resend } from "resend";
 import { CreateReminderSchema } from "@/schema/reminder";
 
-
 const prisma = new PrismaClient();
 // const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -17,6 +16,14 @@ function getErrorMessage(error: unknown): string {
     return error.message;
   }
   return String(error); // Fallback for non-Error objects
+}
+
+// Type for Prisma filter object
+interface ReminderFilters {
+  setById: string;
+  setForId?: number;
+  isReminderActive?: boolean;
+  reminderType?: string;
 }
 
 // Helper function to send an email via Resend
@@ -66,10 +73,9 @@ export async function GET(request: NextRequest) {
     const reminderType = searchParams.get("reminderType");
 
     // Construct filter object for Prisma
-    const filters: any = {};
-
-    // filter all reminders set by the user
-    filters.setById = userId;
+    const filters: ReminderFilters = {
+      setById: userId // filter all reminders set by the user
+    };
 
     if (setForId) {
       filters.setForId = parseInt(setForId);
