@@ -16,12 +16,12 @@ enum Role {
 }
 
 model User {
-  id        String   @id @default(uuid())
+  id        String   @id
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   email     String   @unique
-  firstName String
-  lastName  String
+  firstName String?
+  lastName  String?
   role      Role
 
   //   relation fields, not columns

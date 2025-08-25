@@ -1,14 +1,14 @@
-import { clerkClient } from "@clerk/clerk-sdk-node";
+import { clerkClient } from "@clerk/nextjs/server"; // Fixed import
 import { PrismaClient } from "@prisma/client";
 import { HttpStatusCode } from "axios";
 
 import { UpdateUserSchema } from "@/schema/user";
 
+const prisma = new PrismaClient();
+
 // const clerk = createClerkClient({
 //   secretKey: process.env.CLERK_SECRET_KEY
 // });
-
-const prisma = new PrismaClient();
 
 // GET. Example: http://localhost:3000/api/user/0d7e9ae9-dcd9-4bc9-8908-1715778cfaf9
 export async function GET(
@@ -40,11 +40,12 @@ export async function GET(
       }
     });
   } catch (error) {
-    return new Response(JSON.stringify({ error }), {
+    return new Response(JSON.stringify({ error: String(error) }), {
       status: HttpStatusCode.InternalServerError
     });
   }
 }
+
 // PATCH. Update user in both database and Clerk.
 export async function PATCH(
   request: Request,
@@ -72,20 +73,28 @@ export async function PATCH(
 
     const updateUserData = parseResult.data;
 
-    // Update user in Clerk
+    // Update user in Clerk first
     await clerkClient.users.updateUser(id, updateUserData);
 
-    return new Response(
-      JSON.stringify({ message: `User with ID ${id} updated successfully.` }),
-      {
-        status: HttpStatusCode.Ok,
-        headers: {
-          "Content-Type": "application/json"
-        }
+    // Update user in database
+    const updatedUser = await prisma.user.update({
+      where: { id },
+      data: {
+        firstName: updateUserData.firstName,
+        lastName: updateUserData.lastName,
+        // Add other fields that can be updated
+        updatedAt: new Date()
       }
-    );
+    });
+
+    return new Response(JSON.stringify(updatedUser), {
+      status: HttpStatusCode.Ok,
+      headers: {
+        "Content-Type": "application/json"
+      }
+    });
   } catch (error) {
-    return new Response(JSON.stringify({ error }), {
+    return new Response(JSON.stringify({ error: String(error) }), {
       status: HttpStatusCode.InternalServerError
     });
   }
@@ -105,20 +114,22 @@ export async function DELETE(
       });
     }
 
-    // Delete user in Clerk
+    // Delete user from database first (in case Clerk deletion fails)
+    const deletedUser = await prisma.user.delete({
+      where: { id }
+    });
+
+    // Then delete from Clerk
     await clerkClient.users.deleteUser(id);
 
-    return new Response(
-      JSON.stringify({ message: `User with ID ${id} deleted successfully.` }),
-      {
-        status: HttpStatusCode.Ok,
-        headers: {
-          "Content-Type": "application/json"
-        }
+    return new Response(JSON.stringify(deletedUser), {
+      status: HttpStatusCode.Ok,
+      headers: {
+        "Content-Type": "application/json"
       }
-    );
+    });
   } catch (error) {
-    return new Response(JSON.stringify({ error }), {
+    return new Response(JSON.stringify({ error: String(error) }), {
       status: HttpStatusCode.InternalServerError
     });
   }
